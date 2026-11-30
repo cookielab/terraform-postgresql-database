@@ -131,3 +131,9 @@ variable "app_password_wo_version" {
     error_message = "Set both app_password_wo and app_password_wo_version, or neither."
   }
 }
+
+variable "app_maintain" {
+  default     = false
+  type        = bool
+  description = "Grant `MAINTAIN` on the tables of every schema to the application user, also as a default privilege for tables created later by the owner. The application user can then run `REFRESH MATERIALIZED VIEW`, `VACUUM`, `ANALYZE`, `CLUSTER`, `REINDEX` and `LOCK TABLE` on objects of the owner. Requires PostgreSQL >= 17 and cyrilgdn/postgresql >= 1.27.0."
+}

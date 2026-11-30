@@ -196,6 +196,63 @@ run "access_schemas_empty" {
   expect_failures = [var.schemas]
 }
 
+# The grants are inside the access modules, which a run on the fixture cannot read.
+# The run checks that the root module plans with the extra privilege.
+run "app_maintain" {
+  command = plan
+
+  module {
+    source = "./tests/fixtures/root"
+  }
+
+  variables {
+    schemas      = ["public", "app"]
+    app_maintain = true
+  }
+
+  assert {
+    condition     = nonsensitive(output.app_user.username == "app_app")
+    error_message = "Unexpected application role name."
+  }
+}
+
+# Same table rights as the root module passes to module.access_app with app_maintain.
+run "access_app_maintain" {
+  command = plan
+
+  module {
+    source = "./modules/access"
+  }
+
+  variables {
+    database_name  = "app"
+    database_owner = "app_migrator"
+    role_name      = "app_app"
+    create_role    = true
+    allow_login    = true
+    schemas        = { public = "public", app = "app" }
+    access_map = {
+      table_rights    = ["SELECT", "UPDATE", "INSERT", "DELETE", "TRIGGER", "REFERENCES", "TRUNCATE", "MAINTAIN"]
+      sequence_rights = ["SELECT", "UPDATE"]
+      schema_rights   = ["USAGE"]
+      database_rights = ["CONNECT"]
+    }
+  }
+
+  assert {
+    condition = alltrue([
+      for r in [postgresql_grant.tables, postgresql_default_privileges.tables] :
+      alltrue([for k, v in r : contains(v.privileges, "MAINTAIN")])
+    ])
+    error_message = "MAINTAIN must be in the table grant and in the default table privileges of every schema."
+  }
+
+  assert {
+    condition     = alltrue([for k, v in postgresql_grant.sequence : !contains(v.privileges, "MAINTAIN")])
+    error_message = "MAINTAIN must not be in the sequence grant."
+  }
+}
+
 run "write_only_passwords" {
   command = plan
 

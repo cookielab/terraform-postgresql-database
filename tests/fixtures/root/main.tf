@@ -9,6 +9,7 @@ module "this" {
   owner_password_wo_version = var.owner_password_wo_version
   app_password_wo           = var.app_password_wo
   app_password_wo_version   = var.app_password_wo_version
+  app_maintain              = var.app_maintain
 }
 
 variable "database" {
@@ -42,6 +43,11 @@ variable "app_password_wo" {
 variable "app_password_wo_version" {
   type    = string
   default = null
+}
+
+variable "app_maintain" {
+  type    = bool
+  default = false
 }
 
 output "database_name" {

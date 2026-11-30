@@ -11,6 +11,11 @@ locals {
     schema_rights   = ["USAGE"],
     database_rights = ["CONNECT"],
   }
+  # MAINTAIN lets the application role run REFRESH MATERIALIZED VIEW, VACUUM, ANALYZE, CLUSTER, REINDEX and
+  # LOCK TABLE on objects that the owner role owns.
+  access_map_app = merge(local.access_map_rw, {
+    table_rights = concat(local.access_map_rw.table_rights, var.app_maintain ? ["MAINTAIN"] : [])
+  })
 }
 
 module "database" {
@@ -68,7 +73,7 @@ module "access_app" {
   role_name      = var.app_username != null ? var.app_username : "${var.database}_app"
   create_role    = true
   allow_login    = true
-  access_map     = local.access_map_rw
+  access_map     = local.access_map_app
 
   password_wo         = var.app_password_wo
   password_wo_version = var.app_password_wo_version
